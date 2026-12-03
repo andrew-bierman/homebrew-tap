@@ -1,6 +1,6 @@
 cask "fantasma" do
-  version "0.4.13"
-  sha256 "7644ed023b123c8349d844cf46550f0a0516fc1dde86e0a0af42864805bf3701"
+  version "0.4.14"
+  sha256 "0a2eae663281bf77a1ff844ddde9bb39a7a586840d9d649c368920ccfa13fefa"
 
   url "https://github.com/andrew-bierman/fantasma/releases/download/v#{version}/Fantasma-#{version}-arm64.zip"
   name "Fantasma"
