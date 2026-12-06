@@ -12,7 +12,7 @@ SUMS = "\n".join(f"{str(i) * 64}  abacus_0.13.0_{p}.tar.gz" for i, p in enumerat
 class SyncAbacus(unittest.TestCase):
     def test_bumps_version_urls_and_digests(self):
         new = s.updated_formula(OLD, "0.13.0", SUMS)
-        self.assertIn('version "0.13.0"', new)
+        self.assertIn('v0.13.0/abacus_0.13.0_darwin_arm64', new)
         self.assertNotIn("0.12.1", new)
         self.assertIn("1" * 64, new)
         self.assertEqual(s.updated_formula(new, "0.13.0", SUMS), new)

@@ -27,7 +27,6 @@ def updated_formula(text: str, version: str, sums: str) -> str:
     for line in sums.splitlines():
         digest, _, name = line.partition("  ")
         digests[name.strip()] = digest
-    text = re.sub(r'^  version ".*"$', f'  version "{version}"', text, flags=re.M)
     for plat in PLATFORMS:
         name = f"abacus_{version}_{plat}.tar.gz"
         digest = digests.get(name, "")
