@@ -1,7 +1,6 @@
 class Abacus < Formula
   desc "TUI/CLI cockpit for coding agents, tasks, leases, queues and board"
   homepage "https://github.com/andrew-bierman/abacus"
-  version "0.12.1"
   license "GPL-3.0-or-later"
 
   on_macos do
