@@ -1,6 +1,6 @@
 cask "abacus-app" do
-  version "0.15.0"
-  sha256 "ca293b4627e836c9dd73bc8e4988a35c7b07137bcc080c5f53314532218e691d"
+  version "0.16.0"
+  sha256 "76e44e9f1699cb6ce30462e62d0469c155ea74045363f51f5c209761e24011a2"
 
   url "https://github.com/andrew-bierman/abacus/releases/download/v#{version}/Abacus-#{version}-arm64.dmg"
   name "Abacus"
