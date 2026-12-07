@@ -44,12 +44,17 @@ jobs:
         run: python3 scripts/sync_abacus_app.py
       - name: Commit update when needed
         run: |
-          git add --all Casks/abacus-app.rb
-          if git diff --cached --quiet; then
+          cask=Casks/abacus-app.rb
+          tracked=$(git ls-files -- "$cask")
+          if [ -e "$cask" ] || [ -L "$cask" ] || [ -n "$tracked" ]; then
+            git add --all -- "$cask"
+          fi
+          staged=$(git diff --cached --name-only -- "$cask")
+          if [ -z "$staged" ]; then
             echo "abacus-app cask is current"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update abacus-app cask from latest release"
+          git commit --only -m "Update abacus-app cask from latest release" -- "$cask"
           git push
