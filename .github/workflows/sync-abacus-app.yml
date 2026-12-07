@@ -57,4 +57,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --only -m "Update abacus-app cask from latest release" -- "$cask"
-          git push
+          git push || { git pull --rebase origin main && git push; }
