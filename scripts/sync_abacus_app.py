@@ -30,7 +30,7 @@ TEMPLATE = '''cask "abacus-app" do
   end
 
   depends_on arch: :arm64
-  depends_on macos: ">= :sequoia"
+  depends_on macos: :sequoia
 
   app "Abacus.app"
 
