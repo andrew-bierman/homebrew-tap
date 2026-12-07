@@ -29,6 +29,8 @@ TEMPLATE = '''cask "abacus-app" do
     strategy :github_latest
   end
 
+  # The app updates itself (Sparkle), so brew and the app do not fight over the version.
+  auto_updates true
   depends_on arch: :arm64
   depends_on macos: :sequoia
 

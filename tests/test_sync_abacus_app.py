@@ -32,6 +32,7 @@ class SyncAbacusAppTests(unittest.TestCase):
         self.assertIn('sha256 "' + "c" * 64 + '"', cask)
         self.assertIn("Abacus-#{version}-arm64.dmg", cask)
         self.assertIn('app "Abacus.app"', cask)
+        self.assertIn("auto_updates true", cask)  # the app updates itself with Sparkle
 
 
 
