@@ -8,6 +8,7 @@ cask "fantasma" do
   homepage "https://github.com/andrew-bierman/fantasma"
 
   app "Fantasma-#{version}/Fantasma.app"
+  binary "#{appdir}/Fantasma.app/Contents/MacOS/Fantasma", target: "fantasma"
 
   caveats "Apple silicon only."
 end
