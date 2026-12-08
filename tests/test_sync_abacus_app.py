@@ -17,21 +17,45 @@ class SyncAbacusAppTests(unittest.TestCase):
 
     def test_digest_is_for_the_tags_own_image(self):
         sums = ("a" * 64) + "  Abacus-0.14.0-arm64.dmg\n" + ("b" * 64) + "  Abacus-0.13.0-arm64.dmg\n"
-        self.assertEqual(dmg_digest("v0.14.0", sums), "a" * 64)
+        self.assertEqual(dmg_digest("v0.14.0", sums), ("arm64", "a" * 64))
+
+    def test_universal_image_wins_over_arm64(self):
+        sums = ("a" * 64) + "  Abacus-0.19.0-arm64.dmg\n" + ("b" * 64) + "  Abacus-0.19.0-universal.dmg\n"
+        self.assertEqual(dmg_digest("v0.19.0", sums), ("universal", "b" * 64))
+        self.assertEqual(dmg_digest("v0.19.0", ("b" * 64) + "  Abacus-0.19.0-universal.dmg\n"), ("universal", "b" * 64))
+
+    def test_another_versions_universal_image_is_not_used(self):
+        self.assertIsNone(dmg_digest("v0.19.0", ("b" * 64) + "  Abacus-0.18.0-universal.dmg\n"))
 
     def test_bad_digest_fails_closed(self):
         with self.assertRaises(ValueError):
             dmg_digest("v0.14.0", "nothex  Abacus-0.14.0-arm64.dmg\n")
         with self.assertRaises(ValueError):
+            dmg_digest("v0.19.0", "nothex  Abacus-0.19.0-universal.dmg\n")
+        with self.assertRaises(ValueError):
             version_parts("0.14.0-rc.1")
 
     def test_cask_names_the_image_and_app(self):
-        cask = render("0.14.0", "c" * 64)
+        cask = render("0.14.0", "c" * 64, "arm64")
         self.assertIn('cask "abacus-app" do', cask)
         self.assertIn('version "0.14.0"', cask)
         self.assertIn('sha256 "' + "c" * 64 + '"', cask)
         self.assertIn("Abacus-#{version}-arm64.dmg", cask)
         self.assertIn('app "Abacus.app"', cask)
+
+    def test_arm64_cask_is_apple_silicon_only(self):
+        cask = render("0.18.0", "c" * 64, "arm64")
+        self.assertIn("depends_on arch: :arm64", cask)
+        self.assertIn("Apple silicon only", cask)
+
+    def test_universal_cask_runs_on_intel_and_apple_silicon(self):
+        cask = render("0.19.0", "d" * 64)
+        self.assertIn("Abacus-#{version}-universal.dmg", cask)
+        self.assertNotIn("depends_on arch", cask)
+        self.assertNotIn("Apple silicon only", cask)
+        self.assertIn("depends_on macos: :sequoia", cask)
+        self.assertIn("auto_updates true", cask)
+        self.assertNotIn("arm64", cask)
         self.assertIn("auto_updates true", cask)  # the app updates itself with Sparkle
 
 
