@@ -5,21 +5,21 @@ class Abacus < Formula
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/andrew-bierman/abacus/releases/download/v0.20.2/abacus_0.20.2_darwin_arm64.tar.gz"
-      sha256 "6a8e65f24dfef841cbe33d68c64573943cba39b43ae20bc3ce7911a433fa97c8"
+      url "https://github.com/andrew-bierman/abacus/releases/download/v0.20.3/abacus_0.20.3_darwin_arm64.tar.gz"
+      sha256 "8b220a67269f9daffdfeb155514aa382bcfdbfc4e416f30dde51b4c099d3b81e"
     else
-      url "https://github.com/andrew-bierman/abacus/releases/download/v0.20.2/abacus_0.20.2_darwin_amd64.tar.gz"
-      sha256 "e58f434aee971a2044a00728a4271db6fcc61666b526cafba7f9afa945054376"
+      url "https://github.com/andrew-bierman/abacus/releases/download/v0.20.3/abacus_0.20.3_darwin_amd64.tar.gz"
+      sha256 "36dd5776c188c7a93f616e0a08f8da5d0d1cfa00081ebddf693dc8104d2392c6"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/andrew-bierman/abacus/releases/download/v0.20.2/abacus_0.20.2_linux_arm64.tar.gz"
-      sha256 "fde0e8cd5ddf82d55cac60523e856405011cda302e3be1040adc881294b8a984"
+      url "https://github.com/andrew-bierman/abacus/releases/download/v0.20.3/abacus_0.20.3_linux_arm64.tar.gz"
+      sha256 "bfa80e35d793614a19e5fbeac175010857861e45f1551cfaddf06fec78823f97"
     else
-      url "https://github.com/andrew-bierman/abacus/releases/download/v0.20.2/abacus_0.20.2_linux_amd64.tar.gz"
-      sha256 "9435d8f3824902ba82a5da0bab4e7ce361a455acf6a0087803c29d4eb038ca3f"
+      url "https://github.com/andrew-bierman/abacus/releases/download/v0.20.3/abacus_0.20.3_linux_amd64.tar.gz"
+      sha256 "29e9d8b4d905e96d77696bfc3038b6331b52827a5275a8f11a6d69e0a91e21b4"
     end
   end
 
