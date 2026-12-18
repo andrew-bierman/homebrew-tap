@@ -1,8 +1,8 @@
 class Teja < Formula
   desc "Dynamic macOS window tiler built on Hammerspoon and SwiftUI"
   homepage "https://github.com/andrew-bierman/teja"
-  url "https://github.com/andrew-bierman/teja/archive/refs/tags/v0.2.0.tar.gz"
-  sha256 "086cc65785817d95d2169d1854e91ddd37352584112bd988e8abd04ab45af18f"
+  url "https://github.com/andrew-bierman/teja/archive/refs/tags/v0.3.0.tar.gz"
+  sha256 "5c8e2b4b5a9ce9f5365f80deee7ab3d719b10010e77f433383415ba5c42343c5"
   license "MIT"
 
   depends_on :macos
