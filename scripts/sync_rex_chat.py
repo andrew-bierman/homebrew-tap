@@ -52,8 +52,11 @@ def version_parts(version: str) -> tuple[int, ...]:
 def zip_digest(sums: str) -> str | None:
     """Return the sha256 digest for Rat.zip from Rat.zip.sha256, or None when absent."""
     for line in sums.splitlines():
-        digest, _, file = line.partition("  ")
-        if file.strip() == "Rat.zip":
+        parts = line.strip().split(None, 1)
+        if len(parts) != 2:
+            continue
+        digest, file = parts
+        if file.lstrip("*").strip() == "Rat.zip":
             if not re.fullmatch(r"[0-9a-f]{64}", digest):
                 raise ValueError("bad checksum for Rat.zip")
             return digest
@@ -68,7 +71,12 @@ def render(version: str, digest: str) -> str:
 
 
 def main() -> None:
-    tag = json.loads(get(f"https://api.github.com/repos/{REPO}/releases/latest"))["tag_name"]
+    rel = json.loads(get(f"https://api.github.com/repos/{REPO}/releases/latest"))
+    if rel.get("draft") or rel.get("prerelease"):
+        raise ValueError("Latest rex-chat release must not be a draft or prerelease")
+    tag = rel.get("tag_name")
+    if not isinstance(tag, str) or not tag:
+        raise ValueError("Latest rex-chat release has no tag_name")
     version = tag.removeprefix("v")
     version_parts(version)
     sums = get(f"https://github.com/{REPO}/releases/download/{tag}/Rat.zip.sha256").decode()

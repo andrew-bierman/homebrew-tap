@@ -19,6 +19,10 @@ class SyncAbacusAppTests(unittest.TestCase):
         sums = ("a" * 64) + "  Abacus-0.14.0-arm64.dmg\n" + ("b" * 64) + "  Abacus-0.13.0-arm64.dmg\n"
         self.assertEqual(dmg_digest("v0.14.0", sums), ("arm64", "a" * 64))
 
+    def test_parses_binary_mode_checksum_line(self):
+        sums = ("a" * 64) + " *Abacus-0.19.0-universal.dmg\n"
+        self.assertEqual(dmg_digest("v0.19.0", sums), ("universal", "a" * 64))
+
     def test_universal_image_wins_over_arm64(self):
         sums = ("a" * 64) + "  Abacus-0.19.0-arm64.dmg\n" + ("b" * 64) + "  Abacus-0.19.0-universal.dmg\n"
         self.assertEqual(dmg_digest("v0.19.0", sums), ("universal", "b" * 64))

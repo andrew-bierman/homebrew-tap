@@ -51,5 +51,5 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update abacus formula from latest release"
+          git commit --only -m "Update abacus formula from latest release" -- Formula/abacus.rb
           git push || { git pull --rebase origin main && git push; }

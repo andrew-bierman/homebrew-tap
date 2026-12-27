@@ -20,13 +20,26 @@ def get(url: str) -> bytes:
         return r.read()
 
 
-def updated_formula(text: str, version: str, sums: str) -> str:
+def version_parts(version: str) -> tuple[int, ...]:
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError(f"bad version {version!r}")
+    return tuple(map(int, version.split(".")))
+
+
+def parse_sha256sums(sums: str) -> dict[str, str]:
     digests = {}
     for line in sums.splitlines():
-        digest, _, name = line.partition("  ")
-        digests[name.strip()] = digest
+        parts = line.strip().split(None, 1)
+        if len(parts) != 2:
+            continue
+        digest, name = parts
+        digests[name.lstrip("*").strip()] = digest
+    return digests
+
+
+def updated_formula(text: str, version: str, sums: str) -> str:
+    version_parts(version)
+    digests = parse_sha256sums(sums)
     for plat in PLATFORMS:
         name = f"abacus_{version}_{plat}.tar.gz"
         digest = digests.get(name, "")
@@ -36,15 +49,31 @@ def updated_formula(text: str, version: str, sums: str) -> str:
         text, n = pat.subn(lambda m: f'{m[1]}{version}{m[2]}{digest}"', text)
         if n != 1:
             raise ValueError(f"formula has no {plat} block")
-    return re.sub(r"releases/download/v[\d.]+/", f"releases/download/v{version}/", text)
+    return re.sub(
+        rf"(https://github\.com/{re.escape(REPO)}/releases/download/v)[\d.]+/",
+        rf"\g<1>{version}/",
+        text,
+    )
 
 
 def main() -> None:
     rel = json.loads(get(f"https://api.github.com/repos/{REPO}/releases/latest"))
-    tag = rel["tag_name"]
-    sums = get(f"https://github.com/{REPO}/releases/download/{tag}/SHA256SUMS").decode()
+    if rel.get("draft") or rel.get("prerelease"):
+        raise ValueError("Latest abacus release must not be a draft or prerelease")
+    tag = rel.get("tag_name")
+    if not isinstance(tag, str) or not tag:
+        raise ValueError("Latest abacus release has no tag_name")
+    version = tag.removeprefix("v")
+    version_parts(version)
     old = FORMULA.read_text()
-    new = updated_formula(old, tag.lstrip("v"), sums)
+    current = re.findall(
+        rf"https://github\.com/{re.escape(REPO)}/releases/download/v(\d+\.\d+\.\d+)/",
+        old,
+    )
+    if current and version_parts(current[0]) > version_parts(version):
+        raise ValueError(f"abacus formula {current[0]} is newer than latest release {version}")
+    sums = get(f"https://github.com/{REPO}/releases/download/{tag}/SHA256SUMS").decode()
+    new = updated_formula(old, version, sums)
     if new != old:
         FORMULA.write_text(new)
 

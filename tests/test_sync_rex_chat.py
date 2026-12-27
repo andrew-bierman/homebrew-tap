@@ -10,6 +10,7 @@ class SyncRexChatTests(unittest.TestCase):
     def test_parses_rat_zip_digest(self):
         digest = "a" * 64
         self.assertEqual(zip_digest(f"{digest}  Rat.zip\n"), digest)
+        self.assertEqual(zip_digest(f"{digest} *Rat.zip\n"), digest)
 
     def test_bad_digest_fails_closed(self):
         with self.assertRaises(ValueError):
