@@ -67,8 +67,11 @@ def dmg_digest(tag: str, sums: str) -> tuple[str, str] | None:
     for kind in KINDS:
         name = f"Abacus-{tag.removeprefix('v')}-{kind}.dmg"
         for line in sums.splitlines():
-            digest, _, file = line.partition("  ")
-            if file.strip() == name:
+            parts = line.strip().split(None, 1)
+            if len(parts) != 2:
+                continue
+            digest, file = parts
+            if file.lstrip("*").strip() == name:
                 if not re.fullmatch(r"[0-9a-f]{64}", digest):
                     raise ValueError(f"bad checksum for {name}")
                 return kind, digest
@@ -82,7 +85,12 @@ def render(version: str, digest: str, kind: str = "universal") -> str:
 
 
 def main() -> None:
-    tag = json.loads(get(f"https://api.github.com/repos/{REPO}/releases/latest"))["tag_name"]
+    rel = json.loads(get(f"https://api.github.com/repos/{REPO}/releases/latest"))
+    if rel.get("draft") or rel.get("prerelease"):
+        raise ValueError("Latest abacus release must not be a draft or prerelease")
+    tag = rel.get("tag_name")
+    if not isinstance(tag, str) or not tag:
+        raise ValueError("Latest abacus release has no tag_name")
     version = tag.removeprefix("v")
     version_parts(version)
     sums = get(f"https://github.com/{REPO}/releases/download/{tag}/SHA256SUMS").decode()
