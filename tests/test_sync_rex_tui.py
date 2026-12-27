@@ -86,6 +86,32 @@ class SyncRexTuiTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             s.updated_formula(missing_target_formula, "0.2.0", valid_sums)
 
+    def test_parse_sha256sums_accepts_binary_mode_and_single_space(self):
+        sums = "\n".join(
+            [
+                f"{'1' * 64}  plain.tar.xz",
+                f"{'2' * 64} *binary.tar.xz",
+                f"{'3' * 64}  *star.tar.xz",
+                f"{'4' * 64} single.tar.xz",
+                "",
+                "garbage",
+            ]
+        )
+        self.assertEqual(
+            s.parse_sha256sums(sums),
+            {
+                "plain.tar.xz": "1" * 64,
+                "binary.tar.xz": "2" * 64,
+                "star.tar.xz": "3" * 64,
+                "single.tar.xz": "4" * 64,
+            },
+        )
+
+    def test_updated_formula_accepts_binary_mode_checksums(self):
+        sums = "\n".join(f"{str(i) * 64} *rex-tui-{t}.tar.xz" for i, t in enumerate(s.TARGETS, 1))
+        updated = s.updated_formula(REAL_FORMULA, "0.1.5", sums)
+        self.assertIn('sha256 "' + "1" * 64 + '"', updated)
+
     def test_main_skips_current_updates_newer_and_rejects_downgrade(self):
         base_sums = make_sums({f"rex-tui-{target}.tar.xz": "a" * 64 for target in s.TARGETS})
         base_formula = s.updated_formula(REAL_FORMULA, "0.1.4", base_sums)

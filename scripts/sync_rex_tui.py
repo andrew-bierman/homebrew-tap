@@ -47,12 +47,10 @@ def formula_version(formula: str) -> str:
 def parse_sha256sums(sums: str) -> dict[str, str]:
     digests: dict[str, str] = {}
     for line in sums.splitlines():
-        stripped = line.strip()
-        if not stripped:
+        parts = line.strip().split(None, 1)
+        if len(parts) != 2:
             continue
-        digest, sep, name = stripped.partition("  ")
-        if not sep:
-            continue
+        digest, name = parts
         digests[name.lstrip("*").strip()] = digest
     return digests
 
