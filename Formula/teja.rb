@@ -7,6 +7,8 @@ class Teja < Formula
 
   depends_on :macos
 
+  preserve_rpath
+
   def install
     system "sh", "build-settings.sh"
     libexec.install "init.lua", "runtime.lua", "layout.lua", "rules.lua",
