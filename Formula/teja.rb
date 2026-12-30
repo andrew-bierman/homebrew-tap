@@ -23,6 +23,9 @@ class Teja < Formula
 
       Ensure Hammerspoon has Accessibility permission in System Settings, then run:
         teja reload
+
+      Tinycast script commands (Settings → Commands → Import Raycast Scripts):
+        #{opt_libexec}/integrations/tinycast
     EOS
   end
 
