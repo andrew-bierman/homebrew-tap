@@ -16,3 +16,7 @@ brew install --cask andrew-bierman/tap/lambe
 | `teja` | formula | `brew install andrew-bierman/tap/teja` | Dynamic macOS window tiler built on Hammerspoon and SwiftUI ([andrew-bierman/teja](https://github.com/andrew-bierman/teja)). Synced from the latest GitHub release by an hourly GitHub Actions workflow. |
 | `rex-tui` | formula | `brew install andrew-bierman/tap/rex-tui` | Ratatui terminal workspace client for Rex ([andrew-bierman/rex-tui](https://github.com/andrew-bierman/rex-tui)). macOS and Linux archives, synced from the latest GitHub release by an hourly GitHub Actions workflow. |
 | `rex-chat` | cask | `brew install --cask andrew-bierman/tap/rex-chat` | Native macOS chat app (`Rat.app`) for coding agents running in Rex ([andrew-bierman/rex-chat](https://github.com/andrew-bierman/rex-chat)). Signed, notarized Apple silicon archive, synced from the latest GitHub release by an hourly GitHub Actions workflow. |
+
+## Adding a package
+
+See [docs/adding-a-package.md](docs/adding-a-package.md) for starter templates, the shared sync helper library (`scripts/tap_sync_common.py`), offline test conventions, and workflow setup.

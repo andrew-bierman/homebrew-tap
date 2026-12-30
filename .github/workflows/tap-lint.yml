@@ -1,0 +1,37 @@
+name: Tap lint
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Compile-check Python scripts and tests
+        run: python3 -m py_compile scripts/*.py tests/*.py
+      - name: Check Ruby syntax on formulae and casks
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(Formula/*.rb Casks/*.rb)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No formula or cask files found" >&2
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            ruby -c "$f"
+          done
+      - name: Ensure no Python bytecode is tracked
+        run: |
+          tracked=$(git ls-files '*.pyc' '*__pycache__*')
+          if [ -n "$tracked" ]; then
+            echo "Tracked Python bytecode found:" >&2
+            printf '%s\n' "$tracked" >&2
+            exit 1
+          fi

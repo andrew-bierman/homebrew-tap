@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Keep Formula/rex-tui.rb aligned with the latest published rex-tui GitHub release."""
 
-import json
-import os
+from __future__ import annotations
+
+from collections.abc import Mapping
 from pathlib import Path
 import re
-from urllib.request import Request, urlopen
+from typing import Any
 
+if __package__:
+    from . import tap_sync_common as common
+else:
+    import tap_sync_common as common
 
 REPOSITORY = "andrew-bierman/rex-tui"
 TAG_PREFIX = "rex-tui-v"
@@ -21,92 +26,74 @@ VERSION_LINE = re.compile(r'^  version "(\d+\.\d+\.\d+)"$', re.MULTILINE)
 
 
 def version_parts(version: str) -> tuple[int, int, int]:
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise ValueError(f"Invalid rex-tui version: {version!r}")
-    return tuple(map(int, version.split(".")))
+    return common.parse_semver(version, label="rex-tui version")
 
 
-def release_tag_and_version(release: dict) -> tuple[str, str]:
-    if release.get("draft") or release.get("prerelease"):
-        raise ValueError("Latest rex-tui release must not be a draft or prerelease")
-    tag = release.get("tag_name", "")
-    if not isinstance(tag, str) or not tag.startswith(TAG_PREFIX):
-        raise ValueError("Latest rex-tui release has no rex-tui-v version tag")
-    version = tag.removeprefix(TAG_PREFIX)
-    version_parts(version)
-    return tag, version
+def release_tag_and_version(release: Mapping[str, Any]) -> tuple[str, str]:
+    return common.extract_release_version(
+        release,
+        tag_prefix=TAG_PREFIX,
+        require_prefix=True,
+        label="rex-tui release",
+    )
 
 
 def formula_version(formula: str) -> str:
-    matches = VERSION_LINE.findall(formula)
-    if len(matches) != 1:
-        raise ValueError("rex-tui formula must contain exactly one version")
-    return matches[0]
+    return common.extract_single_match(VERSION_LINE, formula, label="rex-tui formula version")
 
 
 def parse_sha256sums(sums: str) -> dict[str, str]:
-    digests: dict[str, str] = {}
-    for line in sums.splitlines():
-        parts = line.strip().split(None, 1)
-        if len(parts) != 2:
-            continue
-        digest, name = parts
-        digests[name.lstrip("*").strip()] = digest
-    return digests
+    return common.parse_sha256sums(sums)
 
 
 def updated_formula(formula: str, version: str, sums: str) -> str:
     version_parts(version)
-    if len(VERSION_LINE.findall(formula)) != 1:
-        raise ValueError("rex-tui formula must contain exactly one version")
+    text = common.replace_single_match(
+        VERSION_LINE,
+        f'  version "{version}"',
+        formula,
+        label="rex-tui formula version",
+    )
     digests = parse_sha256sums(sums)
-    text = VERSION_LINE.sub(f'  version "{version}"', formula)
     for target in TARGETS:
         asset = f"rex-tui-{target}.tar.xz"
-        digest = digests.get(asset, "")
-        if not re.fullmatch(r"[0-9a-f]{64}", digest):
-            raise ValueError(f"Invalid or missing SHA-256 digest for {asset}")
+        digest = common.require_sha256(digests, asset)
         pat = re.compile(
             rf'(url "https://github\.com/{re.escape(REPOSITORY)}/releases/download/{re.escape(TAG_PREFIX)})'
             rf'\d+\.\d+\.\d+'
             rf'(/rex-tui-{re.escape(target)}\.tar\.xz"\n\s+sha256 ")[0-9a-f]{{64}}"'
         )
-        text, count = pat.subn(lambda m: f'{m[1]}{version}{m[2]}{digest}"', text)
-        if count != 1:
-            raise ValueError(f"rex-tui formula must contain exactly one {target} block")
+        text = common.replace_single_match(
+            pat,
+            lambda m, d=digest: f'{m[1]}{version}{m[2]}{d}"',
+            text,
+            label=f"rex-tui {target} block",
+        )
     return text
 
 
 def get(url: str) -> bytes:
-    headers = {
-        "Accept": "application/vnd.github+json",
-        "User-Agent": "rex-tui-tap-sync",
-    }
-    if token := os.environ.get("GITHUB_TOKEN"):
-        headers["Authorization"] = f"Bearer {token}"
-    with urlopen(Request(url, headers=headers), timeout=30) as response:
-        return response.read()
+    return common.fetch_bytes(url, user_agent="rex-tui-tap-sync")
 
 
-def latest_release() -> dict:
-    return json.loads(get(f"https://api.github.com/repos/{REPOSITORY}/releases/latest"))
+def latest_release() -> dict[str, Any]:
+    return common.fetch_latest_release(REPOSITORY, user_agent="rex-tui-tap-sync")
 
 
 def release_sha256sums(tag: str) -> str:
-    return get(f"https://github.com/{REPOSITORY}/releases/download/{tag}/SHA256SUMS").decode()
+    return get(common.release_download_url(REPOSITORY, tag, "SHA256SUMS")).decode()
 
 
 def main() -> None:
     formula = FORMULA.read_text()
     current = formula_version(formula)
     tag, latest = release_tag_and_version(latest_release())
-    if version_parts(latest) < version_parts(current):
-        raise ValueError(f"Tap version {current} is newer than latest release {latest}")
+    common.ensure_not_downgrade(current, latest, label="rex-tui tap version")
     if latest == current:
         print(f"rex-tui formula already at {current}")
         return
     sums = release_sha256sums(tag)
-    FORMULA.write_text(updated_formula(formula, latest, sums))
+    common.atomic_write_text(FORMULA, updated_formula(formula, latest, sums))
     print(f"Updated rex-tui formula: {current} -> {latest}")
 
 
