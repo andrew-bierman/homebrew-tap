@@ -21,6 +21,9 @@ class Teja < Formula
       To load Teja in Hammerspoon, add this line to ~/.hammerspoon/init.lua:
         dofile("#{opt_libexec}/init.lua")
 
+      For a copy that updates itself (from 0.5.0), run this once, then brew uninstall teja:
+        teja autoupdate on
+
       Ensure Hammerspoon has Accessibility permission in System Settings, then run:
         teja reload
 
