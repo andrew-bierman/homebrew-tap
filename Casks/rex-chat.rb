@@ -1,6 +1,6 @@
 cask "rex-chat" do
-  version "0.10.1"
-  sha256 "d69ab9571261938371dfc591152ecf68124ebbdd6e746c115df5aaec999ca376"
+  version "0.11.0"
+  sha256 "44bff037b8c9400d07390f5fcfa6159e69f523f6f03711efc64f381d4fd0e39e"
 
   url "https://github.com/andrew-bierman/rex-chat/releases/download/v#{version}/Rat.zip"
   name "Rat"
