@@ -47,10 +47,11 @@ def _check_common(text: str, errors: list[str], *, what: str) -> None:
 
 def _check_sha_values(values: list[str], errors: list[str], *, what: str) -> None:
     for value in values:
-        if not SHA256_RE.match(value):
-            errors.append(f"{what}: sha256 {value!r} is not 64 lowercase hex characters")
-        elif value in PLACEHOLDER_DIGESTS:
-            errors.append(f"{what}: sha256 {value!r} is a placeholder, not a real digest")
+        if not is_valid_sha256(value):
+            if value in PLACEHOLDER_DIGESTS:
+                errors.append(f"{what}: sha256 {value!r} is a placeholder, not a real digest")
+            else:
+                errors.append(f"{what}: sha256 {value!r} is not 64 lowercase hex characters")
 
 
 def validate_formula(path: Path, text: str) -> list[str]:
@@ -71,8 +72,7 @@ def validate_formula(path: Path, text: str) -> list[str]:
         errors.append(f"{what}: no url")
     if not shas:
         errors.append(f"{what}: no sha256")
-    elif len(urls) != len(shas):
-        errors.append(f"{what}: {len(urls)} url(s) but {len(shas)} sha256(s); each url needs a matching sha256")
+    _check_pairing(text, errors, what=what)
     _check_common(text, errors, what=what)
     _check_sha_values(shas, errors, what=what)
     if not re.search(r"^\s*def install\b", text, re.MULTILINE):
@@ -82,27 +82,62 @@ def validate_formula(path: Path, text: str) -> list[str]:
     return errors
 
 
-def _arch_blocks(text: str) -> list[tuple[str, str]]:
-    """Return (kind, body) for each on_arm/on_intel block, by indentation."""
-    lines = text.splitlines()
-    blocks: list[tuple[str, str]] = []
-    i = 0
-    while i < len(lines):
-        match = re.match(r"^(\s*)on_(arm|intel)\s+do\b", lines[i])
-        if not match:
-            i += 1
+def _platform_segments(text: str) -> list[tuple[str | None, list[str], list[str]]]:
+    """Return (kind, urls, sha256s) for the top level and each platform block.
+
+    Kind is None for the top level, else 'macos'/'linux'/'arm'/'intel'.
+    Nested blocks (e.g. on_arm inside on_macos) are reported separately and
+    also counted in their enclosing block, so a digest moved between
+    blocks cannot mask a missing one. Blocks with no url/sha256 at all
+    (e.g. a postflight on_macos) are reported empty and skipped by the
+    caller. An `end` only closes a platform block when its indent is at
+    or above the block's indent, so `if`/`else` ends inside a block do
+    not close it.
+    """
+    segments: list[tuple[str | None, list[str], list[str]]] = []
+    top_urls: list[str] = []
+    top_shas: list[str] = []
+    stack: list[dict[str, object]] = []  # frames: kind, indent, urls, shas
+    for line in text.splitlines():
+        match = re.match(r"^(\s*)on_(macos|linux|arm|intel)\s+do\b", line)
+        if match:
+            stack.append({"kind": match.group(2), "indent": len(match.group(1)),
+                          "urls": [], "shas": []})
             continue
-        indent = len(match.group(1))
-        body: list[str] = []
-        i += 1
-        while i < len(lines):
-            line = lines[i]
-            if len(line) - len(line.lstrip()) <= indent and line.strip() == "end":
-                break
-            body.append(line)
-            i += 1
-        blocks.append((match.group(2), "\n".join(body)))
-    return blocks
+        if line.strip() == "end" and stack and len(line) - len(line.lstrip()) <= stack[-1]["indent"]:  # type: ignore[index]
+            frame = stack.pop()
+            segments.append((frame["kind"], frame["urls"], frame["shas"]))  # type: ignore[arg-type]
+            continue
+        url_match = re.match(r'^\s*url\s+"([^"]*)"', line)
+        sha_match = re.match(r'^\s*sha256\s+"([^"]*)"', line)
+        inline_match = re.match(r'^\s*sha256\s+(?:arm|intel):', line)
+        urls: list[str] = [url_match.group(1)] if url_match else []
+        shas: list[str] = [sha_match.group(1)] if sha_match else (
+            # One inline arm:/intel: line is one url's pair of digests.
+            ["inline"] if inline_match else [])
+        if not urls and not shas:
+            continue
+        if not stack:
+            top_urls.extend(urls)
+            top_shas.extend(shas)
+        else:
+            for frame in stack:
+                frame["urls"].extend(urls)  # type: ignore[attr-defined]
+                frame["shas"].extend(shas)  # type: ignore[attr-defined]
+    segments.append((None, top_urls, top_shas))
+    return segments
+
+
+def _check_pairing(text: str, errors: list[str], *, what: str) -> None:
+    """Require url/sha256 counts to match in every platform block and at top level."""
+    for kind, urls, shas in _platform_segments(text):
+        if not urls and not shas:
+            continue
+        label = f"{what}: on_{kind}" if kind else what
+        if not urls or not shas or len(urls) != len(shas):
+            errors.append(
+                f"{label}: {len(urls)} url(s) but {len(shas)} sha256(s); "
+                "each url needs a matching sha256 in the same block")
 
 
 def validate_cask(path: Path, text: str) -> list[str]:
@@ -128,11 +163,7 @@ def validate_cask(path: Path, text: str) -> list[str]:
     if not shas and not inline:
         errors.append(f"{what}: no sha256")
     _check_sha_values(shas + inline, errors, what=what)
-    for kind, body in _arch_blocks(text):
-        if not _quoted(body, "sha256"):
-            errors.append(f"{what}: on_{kind} block has no sha256")
-        if not _quoted(body, "url"):
-            errors.append(f"{what}: on_{kind} block has no url")
+    _check_pairing(text, errors, what=what)
     if not any(re.search(rf"^\s*{re.escape(a)}\b", text, re.MULTILINE) for a in ARTIFACT_STANZAS):
         errors.append(f"{what}: no install artifact (app, binary, pkg, ...)")
     return errors

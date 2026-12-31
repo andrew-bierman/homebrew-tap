@@ -38,6 +38,65 @@ CASK = '''cask "rex-chat" do
 end
 '''
 
+MULTI_FORMULA = '''class Abacus < Formula
+  desc "TUI/CLI cockpit for coding agents"
+  homepage "https://github.com/andrew-bierman/abacus"
+  on_macos do
+    if Hardware::CPU.arm?
+      url "https://example.com/abacus-darwin-arm64.tar.gz"
+      sha256 "{sha}"
+    else
+      url "https://example.com/abacus-darwin-amd64.tar.gz"
+      sha256 "{other}"
+    end
+  end
+  on_linux do
+    if Hardware::CPU.arm?
+      url "https://example.com/abacus-linux-arm64.tar.gz"
+      sha256 "{other}"
+    else
+      url "https://example.com/abacus-linux-amd64.tar.gz"
+      sha256 "{sha}"
+    end
+  end
+  def install
+    bin.install "abacus"
+  end
+  test do
+    assert_match version.to_s, shell_output("#{bin}/abacus --version")
+  end
+end
+'''
+
+NESTED_CASK = '''cask "lambe" do
+  version "0.27.0"
+  on_macos do
+    on_arm do
+      sha256 "{sha}"
+      url "https://example.com/lambe-darwin-arm64.tar.gz"
+    end
+    on_intel do
+      sha256 "{other}"
+      url "https://example.com/lambe-darwin-amd64.tar.gz"
+    end
+  end
+  on_linux do
+    on_arm do
+      sha256 "{other}"
+      url "https://example.com/lambe-linux-arm64.tar.gz"
+    end
+    on_intel do
+      sha256 "{sha}"
+      url "https://example.com/lambe-linux-amd64.tar.gz"
+    end
+  end
+  name "lambe"
+  desc "Keep your coding agents working."
+  homepage "https://github.com/andrew-bierman/lambe"
+  binary "lambe"
+end
+'''
+
 
 def write(root: Path, rel: str, text: str) -> Path:
     path = root / rel
@@ -81,6 +140,27 @@ class FormulaTest(unittest.TestCase):
     def test_url_without_matching_sha256(self):
         text = FORMULA.replace("{sha}", GOOD_SHA) + '  url "https://example.com/extra.tar.gz"\n'
         self.assertTrue(self.check(text))
+
+    def test_multi_platform_formula_valid(self):
+        text = MULTI_FORMULA.replace("{sha}", GOOD_SHA).replace("{other}", OTHER_SHA)
+        self.assertEqual(self.check(text, name="abacus.rb"), [])
+
+    def test_missing_sha_inside_platform_block(self):
+        # Global counts stay balanced (one sha moved to top level), but the
+        # on_macos block itself is missing a digest.
+        text = MULTI_FORMULA.replace("{sha}", GOOD_SHA).replace("{other}", OTHER_SHA)
+        text = text.replace('      sha256 "' + GOOD_SHA + '"\n    else', '    else', 1)
+        text = text.replace('  homepage "https://github.com/andrew-bierman/abacus"',
+                             '  homepage "https://github.com/andrew-bierman/abacus"\n  sha256 "' + OTHER_SHA + '"')
+        errors = self.check(text, name="abacus.rb")
+        self.assertTrue(any("on_macos" in e for e in errors), errors)
+
+    def test_extra_sha_inside_platform_block(self):
+        text = MULTI_FORMULA.replace("{sha}", GOOD_SHA).replace("{other}", OTHER_SHA)
+        text = text.replace('      url "https://example.com/abacus-linux-amd64.tar.gz"',
+                            '      sha256 "' + OTHER_SHA + '"\n      url "https://example.com/abacus-linux-amd64.tar.gz"')
+        errors = self.check(text, name="abacus.rb")
+        self.assertTrue(any("on_linux" in e for e in errors), errors)
 
 
 class CaskTest(unittest.TestCase):
@@ -127,6 +207,23 @@ class CaskTest(unittest.TestCase):
         self.assertEqual(self.check(text), [])
         missing = text.replace(f'    sha256 "{OTHER_SHA}"\n', "")
         self.assertTrue(self.check(missing))
+
+    def test_nested_on_macos_on_linux_blocks(self):
+        text = NESTED_CASK.replace("{sha}", GOOD_SHA).replace("{other}", OTHER_SHA)
+        self.assertEqual(self.check(text, name="lambe.rb"), [])
+        # Drop the sha256 from the on_linux/on_arm block only: the global
+        # count stays balanced via an extra top-level sha256, so only a
+        # per-block check can catch it.
+        missing = text.replace(
+            '      sha256 "' + OTHER_SHA + '"\n      url "https://example.com/lambe-linux-arm64.tar.gz"',
+            '      url "https://example.com/lambe-linux-arm64.tar.gz"', 1)
+        missing = missing.replace('  version "0.27.0"',
+                                 '  version "0.27.0"\n  sha256 "' + OTHER_SHA + '"')
+        errors = self.check(missing, name="lambe.rb")
+        self.assertTrue(any("on_linux" in e for e in errors), errors)
+        # A block with a sha256 but no url is likewise rejected.
+        no_url = text.replace('      url "https://example.com/lambe-darwin-amd64.tar.gz"\n', "", 1)
+        self.assertTrue(any("on_macos" in e for e in self.check(no_url, name="lambe.rb")))
 
 
 class ReadmeAndCliTest(unittest.TestCase):
