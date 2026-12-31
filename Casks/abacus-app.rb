@@ -1,6 +1,6 @@
 cask "abacus-app" do
-  version "0.101.5"
-  sha256 "692fe73cbe04dbced99fa0983cb341194be832b5055a6700b3bbc58abbd08c9b"
+  version "0.101.6"
+  sha256 "351e9829eacbddc41c8eed7cc4de2f1639aa4cc1f134260140ba1f9ecc7e5368"
 
   url "https://github.com/andrew-bierman/abacus/releases/download/v#{version}/Abacus-#{version}-universal.dmg"
   name "Abacus"
